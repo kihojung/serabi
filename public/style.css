@@ -1,5 +1,6 @@
 :root { --brand: #e8472f; --ink: #1d1d1f; --muted: #6b6b70; --line: #e6e6ea; --bg: #f6f6f8; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color: var(--ink); background: var(--bg); padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between;
@@ -38,3 +39,26 @@ dialog h2 { font-size: 16px; margin: 0 0 12px; }
 .code { font-family: ui-monospace, monospace; font-size: 22px; font-weight: 700; letter-spacing: 1px;
   background: var(--bg); border: 2px dashed var(--brand); border-radius: 10px; padding: 14px; margin: 0; word-break: break-all; }
 .row { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+.top-right { display: flex; align-items: center; gap: 8px; }
+.who { font-size: 13px; }
+.top-btn { background: rgba(255,255,255,.18); padding: 6px 12px; font-size: 13px; }
+.notice { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; text-align: center; }
+.notice p { margin: 0 0 12px; color: var(--muted); }
+.hint-inline { margin: 0; font-size: 13px; color: var(--muted); }
+.section-title { font-size: 15px; margin: 24px 0 12px; }
+.status { font-size: 11px; border-radius: 99px; padding: 1px 8px; background: var(--bg); color: var(--muted); }
+.status-approved { background: #e5f6ea; color: #17803d; }
+.status-rejected { background: #fde8e6; color: #b42318; }
+.status-pending { background: #fff4d6; color: #8a5a00; }
+.reason { margin: 6px 0 0; font-size: 13px; color: #b42318; }
+.code-inline { margin: 6px 0 0; font-family: ui-monospace, monospace; font-size: 13px; }
+.reject-form { display: flex; gap: 6px; margin-top: 8px; }
+.reject-form button { white-space: nowrap; }
+.seg { display: flex; gap: 6px; margin-bottom: 12px; }
+.seg button { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+.seg button[aria-current] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.kakao { display: block; background: #fee500; color: #191919; font-weight: 700; text-decoration: none;
+  border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.form-plain { display: grid; gap: 8px; text-align: left; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.check input { width: auto; }

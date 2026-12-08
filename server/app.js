@@ -1,7 +1,12 @@
 import { readFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listCoupons, getCoupon, createCoupon, downloadCoupon } from './db.js';
+import {
+  listCoupons, getCoupon, createCoupon, downloadCoupon, listMyCoupons, listForReview, reviewCoupon,
+  upsertUser, createSession, userByToken, deleteSession,
+} from './db.js';
+import { kakaoAuthorizeUrl, kakaoProfile } from './kakao.js';
 
 const PUBLIC_DIR = resolve(fileURLToPath(new URL('../public', import.meta.url)));
 const TYPES = {
@@ -15,7 +20,7 @@ function send(res, status, body, headers = {}) {
   res.writeHead(status, {
     'Content-Type': isJson ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
     ...headers,
   });
@@ -66,21 +71,97 @@ async function serveStatic(req, res, pathname) {
   }
 }
 
-export function createHandler(db) {
+function cookie(req, name) {
+  const m = (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+const bearer = (req) => (req.headers.authorization || '').match(/^Bearer\s+([0-9a-f]{64})$/i)?.[1] || '';
+
+/**
+ * config: {
+ *   kakao?: { restKey, clientSecret?, redirectUri },  // 없으면 카카오 로그인 꺼짐
+ *   adminKakaoIds?: string[],                         // 이 카카오 회원번호는 관리자
+ *   devLogin?: boolean,                               // 개발용 로그인 (운영에서는 끄기)
+ *   fetch?: typeof fetch,                             // 테스트용
+ * }
+ */
+export function createHandler(db, config = {}) {
+  const kakao = config.kakao?.restKey && config.kakao?.redirectUri ? config.kakao : null;
+  const adminIds = new Set((config.adminKakaoIds || []).map(String));
+  const secureCookie = kakao?.redirectUri?.startsWith('https://') ? '; Secure' : '';
+
   return async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const { pathname } = url;
+    const token = bearer(req);
+    const user = userByToken(db, token);
+    const needUser = () => {
+      if (!user) throw Object.assign(new Error('로그인이 필요합니다'), { status: 401 });
+      return user;
+    };
+    const needAdmin = () => {
+      if (needUser().role !== 'admin') throw Object.assign(new Error('관리자만 할 수 있습니다'), { status: 403 });
+      return user;
+    };
+
     try {
       if (req.method === 'OPTIONS') return send(res, 204, '');
+
+      // ---- 로그인 ----
+      if (pathname === '/api/auth/config' && req.method === 'GET') {
+        return send(res, 200, { kakao: !!kakao, devLogin: !!config.devLogin });
+      }
+      if (pathname === '/api/me' && req.method === 'GET') return send(res, 200, needUser());
+      if (pathname === '/api/auth/logout' && req.method === 'POST') {
+        if (token) deleteSession(db, token);
+        return send(res, 200, { ok: true });
+      }
+      if (pathname === '/api/auth/dev-login' && req.method === 'POST') {
+        if (!config.devLogin) return send(res, 404, { error: '없는 API입니다' });
+        const body = await readJson(req);
+        const nickname = str(body.nickname, 30) || '개발자';
+        const u = upsertUser(db, { provider: 'dev', providerId: nickname, nickname, admin: !!body.admin });
+        return send(res, 200, { token: createSession(db, u.id), user: u });
+      }
+      if (pathname === '/auth/kakao' && req.method === 'GET') {
+        if (!kakao) return send(res, 404, '카카오 로그인이 설정되지 않았습니다');
+        const state = randomBytes(16).toString('hex');
+        res.writeHead(302, {
+          Location: kakaoAuthorizeUrl(kakao, state),
+          'Set-Cookie': `oauth_state=${state}; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=600${secureCookie}`,
+        });
+        return res.end();
+      }
+      if (pathname === '/auth/kakao/callback' && req.method === 'GET') {
+        if (!kakao) return send(res, 404, '카카오 로그인이 설정되지 않았습니다');
+        const state = url.searchParams.get('state');
+        const code = url.searchParams.get('code');
+        if (!code || !state || state !== cookie(req, 'oauth_state')) return send(res, 400, '로그인 요청이 올바르지 않습니다. 다시 시도해 주세요.');
+        const p = await kakaoProfile(kakao, code, config.fetch);
+        const u = upsertUser(db, { provider: 'kakao', providerId: p.providerId, nickname: p.nickname, admin: adminIds.has(p.providerId) });
+        res.writeHead(302, {
+          Location: `/#token=${createSession(db, u.id)}`,
+          'Set-Cookie': `oauth_state=; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=0${secureCookie}`,
+        });
+        return res.end();
+      }
+
+      // ---- 쿠폰 ----
       if (pathname === '/api/coupons' && req.method === 'GET') {
         return send(res, 200, listCoupons(db, {
           q: str(url.searchParams.get('q'), 50), category: str(url.searchParams.get('category'), 20),
         }));
       }
       if (pathname === '/api/coupons' && req.method === 'POST') {
+        const u = needUser();
         const { coupon, errors } = validateCoupon(await readJson(req));
         if (errors.length) return send(res, 400, { errors });
-        return send(res, 201, createCoupon(db, coupon));
+        // 관리자가 올린 쿠폰은 바로 공개, 일반 회원은 검수 대기
+        return send(res, 201, createCoupon(db, coupon, { ownerId: u.id, status: u.role === 'admin' ? 'approved' : 'pending' }));
+      }
+      if (pathname === '/api/my/coupons' && req.method === 'GET') {
+        return send(res, 200, listMyCoupons(db, needUser().id));
       }
       const m = pathname.match(/^\/api\/coupons\/(\d+)(\/download)?$/);
       if (m) {
@@ -94,10 +175,30 @@ export function createHandler(db) {
           return c ? send(res, 200, c) : send(res, 404, { error: '쿠폰이 없습니다' });
         }
       }
+
+      // ---- 관리자 검수 ----
+      if (pathname === '/api/admin/coupons' && req.method === 'GET') {
+        needAdmin();
+        const status = url.searchParams.get('status') || 'pending';
+        if (!['pending', 'approved', 'rejected'].includes(status)) return send(res, 400, { error: 'status 값이 올바르지 않습니다' });
+        return send(res, 200, listForReview(db, status));
+      }
+      const r = pathname.match(/^\/api\/admin\/coupons\/(\d+)\/(approve|reject)$/);
+      if (r && req.method === 'POST') {
+        const admin = needAdmin();
+        const body = await readJson(req);
+        const reason = str(body.reason, 200);
+        if (r[2] === 'reject' && !reason) return send(res, 400, { error: '반려 사유를 적어 주세요' });
+        const c = reviewCoupon(db, Number(r[1]), {
+          status: r[2] === 'approve' ? 'approved' : 'rejected', reason, reviewerId: admin.id });
+        return c ? send(res, 200, c) : send(res, 404, { error: '쿠폰이 없습니다' });
+      }
+
       if (pathname.startsWith('/api/')) return send(res, 404, { error: '없는 API입니다' });
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
       return serveStatic(req, res, pathname);
     } catch (err) {
+      if (!err.status) console.error(err);
       return send(res, err.status || 500, { error: err.status ? err.message : '서버 오류' });
     }
   };

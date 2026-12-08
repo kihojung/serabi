@@ -1,5 +1,5 @@
 // 앱 화면(셸)은 캐시해서 오프라인에서도 열리게 하고, API는 항상 네트워크로 갑니다.
-const CACHE = 'ourclub-v1';
+const CACHE = 'ourclub-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

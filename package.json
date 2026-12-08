@@ -7,7 +7,7 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
+    "dev": "DEV_LOGIN=1 node --watch server/index.js",
     "test": "node --test",
     "cap:add:android": "npx cap add android",
     "cap:add:ios": "npx cap add ios",

@@ -11,18 +11,40 @@
 
 ## 실행
 ```bash
-npm start          # http://localhost:3000, DB는 data/coupons.db
+npm run dev        # 개발용 로그인 켜고 실행 (http://localhost:3000)
+npm start          # 운영 모드
 npm test
 ```
-환경 변수: `PORT`(기본 3000), `DB_FILE`(기본 data/coupons.db).
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `PORT` | 기본 3000 |
+| `DB_FILE` | 기본 data/coupons.db |
+| `KAKAO_REST_API_KEY` | 카카오 앱 REST API 키. 없으면 카카오 로그인 꺼짐 |
+| `KAKAO_CLIENT_SECRET` | 카카오 앱에서 Client Secret을 켰을 때만 |
+| `KAKAO_REDIRECT_URI` | 예: `https://ourclub.co.kr/auth/kakao/callback` (카카오 개발자 콘솔에 같은 주소 등록) |
+| `ADMIN_KAKAO_IDS` | 관리자로 지정할 카카오 회원번호, 쉼표로 구분 |
+| `DEV_LOGIN` | `1`이면 닉네임만으로 로그인하는 개발용 로그인 켜짐. 운영에서는 끄기 |
+
+## 로그인과 검수
+- 카카오 로그인 후 서버가 세션 토큰을 발급하고, 화면은 `Authorization: Bearer` 헤더로 보냅니다 (앱에서도 같은 방식).
+- 쿠폰 등록은 로그인한 회원만 할 수 있고, 새 쿠폰은 `검수 대기`로 저장돼 공개 목록에 나오지 않습니다.
+- 관리자는 하단 `검수` 탭에서 코드까지 확인하고 승인하거나, 사유를 적어 반려합니다. 등록자는 `쿠폰 등록` 탭에서 상태와 반려 사유를 봅니다.
+- 관리자가 등록한 쿠폰은 바로 공개됩니다.
 
 ## API
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | GET | `/api/coupons?q=&category=` | 검색 (만료 쿠폰 제외, 코드 숨김) |
 | GET | `/api/coupons/:id` | 상세 (코드 숨김) |
-| POST | `/api/coupons` | 등록 (`title`, `brand`, `code` 필수) |
+| POST | `/api/coupons` | 등록, 로그인 필요 (`title`, `brand`, `code` 필수). 검수 대기로 저장 |
 | POST | `/api/coupons/:id/download` | 다운로드 횟수 +1, 코드 반환 |
+| GET | `/api/my/coupons` | 내가 등록한 쿠폰과 검수 상태 |
+| GET | `/api/me`, `/api/auth/config` | 내 정보, 켜진 로그인 방식 |
+| GET | `/auth/kakao` → `/auth/kakao/callback` | 카카오 로그인 |
+| POST | `/api/auth/logout` | 로그아웃 |
+| GET | `/api/admin/coupons?status=pending` | 검수 목록 (관리자) |
+| POST | `/api/admin/coupons/:id/approve`, `/reject` | 승인, 반려(`reason` 필수) (관리자) |
 
 ## 앱 빌드 (Capacitor)
 ```bash
@@ -34,3 +56,4 @@ npm run cap:sync
 앱 안에서는 `public/config.js`가 API 주소를 `https://ourclub.co.kr`로 바꿉니다.
 App Store 심사(가이드라인 4.2 최소 기능) 대비로 출시 전에 네이티브 푸시(`@capacitor/push-notifications`) 같은
 기기 기능을 추가할 예정입니다.
+앱 안의 카카오 로그인은 딥링크(앱 URL 스킴)나 카카오 SDK 연동이 더 필요합니다. 지금은 웹에서만 동작합니다.
