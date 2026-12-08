@@ -139,7 +139,7 @@ test('카카오 로그인: state 확인, 관리자 지정', async () => {
   assert.equal(done.status, 302);
   const token = done.headers.get('location').split('#token=')[1];
   const me = await (await call('/api/me', { token })).json();
-  assert.deepEqual([me.nickname, me.role, me.provider], ['카카오회원', 'user', 'kakao']);
+  assert.deepEqual([me.nickname, me.role, me.provider, me.providerId], ['카카오회원', 'user', 'kakao', '777']);
 
   const adm = await call(`/auth/kakao/callback?code=admin&state=${state}`, { headers: { cookie } });
   const adminMe = await (await call('/api/me', { token: adm.headers.get('location').split('#token=')[1] })).json();

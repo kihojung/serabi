@@ -112,7 +112,7 @@ export function upsertUser(db, { provider, providerId, nickname, admin = false }
     ON CONFLICT (provider, provider_id) DO UPDATE SET nickname = excluded.nickname,
       role = CASE WHEN excluded.role = 'admin' THEN 'admin' ELSE users.role END`)
     .run(provider, String(providerId), nickname || '', admin ? 'admin' : 'user');
-  return db.prepare('SELECT id, nickname, role, provider FROM users WHERE provider = ? AND provider_id = ?')
+  return db.prepare('SELECT id, nickname, role, provider, provider_id AS providerId FROM users WHERE provider = ? AND provider_id = ?')
     .get(provider, String(providerId));
 }
 
@@ -125,7 +125,7 @@ export function createSession(db, userId) {
 
 export function userByToken(db, token) {
   if (!token) return null;
-  return db.prepare(`SELECT u.id, u.nickname, u.role, u.provider FROM sessions s JOIN users u ON u.id = s.user_id
+  return db.prepare(`SELECT u.id, u.nickname, u.role, u.provider, u.provider_id AS providerId FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token = ? AND s.expires_at > datetime('now')`).get(token) || null;
 }
 
