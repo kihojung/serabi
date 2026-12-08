@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>무료쿠폰포털</title>
+  <meta name="description" content="무료쿠폰을 검색하고 등록하고 다운로드하세요.">
+  <meta name="theme-color" content="#e8472f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>무료쿠폰포털</h1>
+    <div class="top-right">
+      <span id="net" class="net" hidden>오프라인</span>
+      <span id="who" class="who" hidden></span>
+      <button id="login-btn" class="top-btn">로그인</button>
+      <button id="logout-btn" class="top-btn" hidden>로그아웃</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-find" class="tab">
+      <form id="search" class="search" role="search">
+        <input id="q" type="search" placeholder="브랜드나 쿠폰 이름으로 검색" aria-label="쿠폰 검색">
+        <select id="category" aria-label="카테고리">
+          <option value="">전체</option>
+          <option>카페</option><option>음식</option><option>쇼핑</option>
+          <option>문화</option><option>여행</option><option>기타</option>
+        </select>
+      </form>
+      <ul id="list" class="cards" aria-live="polite"></ul>
+    </section>
+
+    <section id="tab-add" class="tab" hidden>
+      <div id="add-login" class="notice">
+        <p>쿠폰을 등록하려면 로그인해 주세요. 등록한 쿠폰은 관리자 검수 후 공개돼요.</p>
+        <button data-login>로그인</button>
+      </div>
+      <form id="add" class="form" hidden>
+        <p class="hint-inline">등록한 쿠폰은 관리자 검수를 거쳐 공개돼요.</p>
+        <label>쿠폰 이름 *<input name="title" required maxlength="100"></label>
+        <label>브랜드 *<input name="brand" required maxlength="50"></label>
+        <label>카테고리
+          <select name="category"><option>카페</option><option>음식</option><option>쇼핑</option>
+            <option>문화</option><option>여행</option><option selected>기타</option></select>
+        </label>
+        <label>쿠폰 코드 *<input name="code" required maxlength="100"></label>
+        <label>설명<textarea name="description" maxlength="500" rows="3"></textarea></label>
+        <label>사용처 링크<input name="url" type="url" placeholder="https://"></label>
+        <label>만료일<input name="expiresAt" type="date"></label>
+        <button type="submit">등록하기</button>
+        <p id="add-msg" class="msg" role="status"></p>
+      </form>
+      <div id="mine-wrap" hidden>
+        <h2 class="section-title">내가 등록한 쿠폰</h2>
+        <ul id="mine" class="cards"></ul>
+      </div>
+    </section>
+
+    <section id="tab-review" class="tab" hidden>
+      <div class="seg" role="tablist">
+        <button data-review="pending" aria-current="page">대기</button>
+        <button data-review="approved">승인됨</button>
+        <button data-review="rejected">반려됨</button>
+      </div>
+      <ul id="review" class="cards"></ul>
+    </section>
+
+    <section id="tab-wallet" class="tab" hidden>
+      <p class="hint">다운로드한 쿠폰은 이 기기에 저장되어 인터넷 없이도 볼 수 있어요.</p>
+      <ul id="wallet" class="cards"></ul>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-tab="find" aria-current="page">쿠폰 찾기</button>
+    <button data-tab="add">쿠폰 등록</button>
+    <button data-tab="wallet">내 쿠폰함</button>
+    <button data-tab="review" id="review-tab" hidden>검수</button>
+  </nav>
+
+  <dialog id="login-dialog">
+    <h2>로그인</h2>
+    <a id="kakao-login" class="kakao" href="/auth/kakao" hidden>카카오로 시작하기</a>
+    <form id="dev-login" class="form-plain" hidden>
+      <p class="meta">개발용 로그인 (운영 서버에서는 꺼져 있어요)</p>
+      <input name="nickname" placeholder="닉네임" maxlength="30" required>
+      <label class="check"><input type="checkbox" name="admin"> 관리자로 로그인</label>
+      <button type="submit">개발용 로그인</button>
+    </form>
+    <p id="login-none" class="meta" hidden>로그인이 아직 설정되지 않았어요.</p>
+    <div class="row"><button id="login-close" class="ghost">닫기</button></div>
+  </dialog>
+
+  <dialog id="code-dialog">
+    <h2 id="cd-title"></h2>
+    <p class="code" id="cd-code"></p>
+    <p id="cd-meta" class="meta"></p>
+    <div class="row">
+      <button id="cd-copy">코드 복사</button>
+      <button id="cd-close" class="ghost">닫기</button>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
