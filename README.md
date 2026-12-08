@@ -21,9 +21,9 @@ npm test
 | `PORT` | 기본 3000 |
 | `DB_FILE` | 기본 data/coupons.db |
 | `KAKAO_REST_API_KEY` | 카카오 앱 REST API 키. 없으면 카카오 로그인 꺼짐 |
-| `KAKAO_CLIENT_SECRET` | 카카오 앱에서 Client Secret을 켰을 때만 |
+| `KAKAO_CLIENT_SECRET` | REST API 키의 클라이언트 시크릿 (새 앱은 기본으로 켜져 있음) |
 | `KAKAO_REDIRECT_URI` | 예: `https://ourclub.co.kr/auth/kakao/callback` (카카오 개발자 콘솔에 같은 주소 등록) |
-| `ADMIN_KAKAO_IDS` | 관리자로 지정할 카카오 회원번호, 쉼표로 구분 |
+| `ADMIN_KAKAO_IDS` | 관리자로 지정할 카카오 회원번호, 쉼표로 구분. 한 번 로그인한 뒤 `/api/me`의 `providerId`에서 확인 |
 | `DEV_LOGIN` | `1`이면 닉네임만으로 로그인하는 개발용 로그인 켜짐. 운영에서는 끄기 |
 
 ## 로그인과 검수
