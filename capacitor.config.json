@@ -1,0 +1,8 @@
+{
+  "appId": "kr.co.ourclub.coupons",
+  "appName": "무료쿠폰포털",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}

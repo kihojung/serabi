@@ -1,0 +1,22 @@
+{
+  "name": "ourclub-coupons",
+  "version": "0.1.0",
+  "private": true,
+  "description": "무료쿠폰포털 ourclub.co.kr: 무료쿠폰 검색·등록·다운로드 웹(PWA)과 앱(Capacitor)",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test",
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}
